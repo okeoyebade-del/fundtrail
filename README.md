@@ -2,6 +2,8 @@
 
 Transparent fundraising on Stellar. Donors give in USDC, every donation is verified on-chain and counted once, and every payout gets a public receipt. Verified records and organizer self-reported records are never mixed.
 
+**Demo:** [video walkthrough](demo/FundTrail-demo.mp4) · [testnet evidence with transaction hashes](docs/EVIDENCE.md)
+
 Docs: [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [UI & motion](docs/UI-DESIGN.md) · [Screens](docs/SCREENS.md) · [Plan](docs/PLAN.md)
 
 ## Run it
@@ -10,13 +12,13 @@ Docs: [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [UI & 
 pnpm install
 cp .env.example .env.local   # optional for now; defaults work
 pnpm dev                     # http://localhost:3000
-pnpm test                    # unit tests (money, memo codes)
+pnpm test                    # unit tests (money, memo codes, verification rules, login codes)
 pnpm build && pnpm start     # production build
 ```
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components) · React 19 · Tailwind CSS 4 · Motion · TypeScript. Backend (next phase): Next.js route handlers + Neon Postgres via Prisma + Stellar Horizon. No smart contracts.
+Next.js 16 (App Router, Cache Components, server actions) · React 19 · Tailwind CSS 4 · Motion · TypeScript · Neon Postgres via Drizzle · Neon Functions (15-minute Stellar sync) · Neon Realtime · Stellar Horizon. No smart contracts; FundTrail never holds keys.
 
 ## Where things live
 
