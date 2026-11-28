@@ -12,13 +12,17 @@ import type {
   Outflow,
   ReceivingAccount,
 } from "@/lib/types";
+import { desc } from "drizzle-orm";
+import { getDb, hasDatabase } from "@/db/client";
+import { sync_runs } from "@/db/schema";
+import * as real from "./db";
 import { computeFinancials } from "./financials";
 import * as mock from "./mock-data";
 
 /**
- * Data access layer. Today it reads the deterministic sample data in ./mock-data.
- * With the backend this file switches to Prisma (Neon) behind the same function signatures,
- * so no page or component changes.
+ * Data access layer. With DATABASE_URL set it reads Postgres (./db.ts): real campaigns and
+ * contributions verified against Stellar. Without a database (local design work) it falls back to
+ * the deterministic sample data in ./mock-data. Same signatures either way, so pages don't change.
  *
  * Every read calls `connection()`: financial data must be fresh on every request, so callers
  * render inside <Suspense> (Next.js Cache Components model).
@@ -42,6 +46,7 @@ const isPublic = (c: Campaign) => c.status !== "draft";
 
 export async function listCampaigns(opts: { status?: Campaign["status"]; category?: string; q?: string } = {}): Promise<CampaignSummary[]> {
   await connection();
+  if (hasDatabase()) return real.listCampaigns(opts);
   const q = opts.q?.trim().toLowerCase();
   return mock.campaigns
     .filter(isPublic)
@@ -57,23 +62,27 @@ export async function listCampaigns(opts: { status?: Campaign["status"]; categor
 
 export async function getCampaign(slug: string): Promise<CampaignSummary | null> {
   await connection();
+  if (hasDatabase()) return real.getCampaign(slug);
   const c = mock.campaigns.find((x) => x.slug === slug && isPublic(x));
   return c ? summarize(c) : null;
 }
 
 export async function getCampaignById(id: string): Promise<CampaignSummary | null> {
   await connection();
+  if (hasDatabase()) return real.getCampaignById(id);
   const c = mock.campaigns.find((x) => x.id === id);
   return c ? summarize(c) : null;
 }
 
 export async function listContributions(campaignId: string, status?: ContributionStatus): Promise<Contribution[]> {
   await connection();
+  if (hasDatabase()) return real.listContributions(campaignId, status);
   return mock.contributions.filter((c) => c.campaignId === campaignId && (status ? c.status === status : true));
 }
 
 export async function listDisbursements(campaignId: string): Promise<Disbursement[]> {
   await connection();
+  if (hasDatabase()) return real.listDisbursements(campaignId);
   return mock.disbursements
     .filter((d) => d.campaignId === campaignId)
     .sort((a, b) => Date.parse(a.disbursedOn) - Date.parse(b.disbursedOn));
@@ -81,6 +90,7 @@ export async function listDisbursements(campaignId: string): Promise<Disbursemen
 
 export async function listActivity(campaignId: string, limit = 8): Promise<ActivityEvent[]> {
   await connection();
+  if (hasDatabase()) return real.listActivity(campaignId, limit);
   const fromContribs: ActivityEvent[] = mock.contributions
     .filter((c) => c.campaignId === campaignId && c.status === "verified")
     .slice(0, 3)
@@ -105,6 +115,7 @@ export async function listActivity(campaignId: string, limit = 8): Promise<Activ
 
 export async function getOrganization(slug: string): Promise<{ org: Organization; campaigns: CampaignSummary[]; accounts: ReceivingAccount[] } | null> {
   await connection();
+  if (hasDatabase()) return real.getOrganization(slug);
   const org = mock.organizations.find((o) => o.slug === slug);
   if (!org) return null;
   return {
@@ -116,6 +127,7 @@ export async function getOrganization(slug: string): Promise<{ org: Organization
 
 export async function getReceivingAccount(id: string): Promise<ReceivingAccount | null> {
   await connection();
+  if (hasDatabase()) return real.getReceivingAccount(id);
   return mock.receivingAccounts.find((a) => a.id === id) ?? null;
 }
 
@@ -125,6 +137,7 @@ export type TxLookup =
 
 export async function lookupTransaction(hashOrId: string): Promise<TxLookup | null> {
   await connection();
+  if (hasDatabase()) return real.lookupTransaction(hashOrId);
   const needle = hashOrId.trim().toLowerCase();
   // Full hash, record id, or (for convenience) a unique prefix of at least 8 characters
   const matches = (h: string | null) => !!h && (h === needle || (needle.length >= 8 && h.startsWith(needle)));
@@ -148,6 +161,7 @@ export async function lookupTransaction(hashOrId: string): Promise<TxLookup | nu
 
 export async function platformStats() {
   await connection();
+  if (hasDatabase()) return real.platformStats();
   const all = mock.campaigns.filter(isPublic).map(summarize);
   const sum = (f: (c: CampaignSummary) => string) => all.reduce((acc, c) => acc + toUnits(f(c)), 0n).toString();
   return {
@@ -161,6 +175,7 @@ export async function platformStats() {
 
 export async function recentVerified(limit = 8) {
   await connection();
+  if (hasDatabase()) return real.recentVerified(limit);
   return mock.contributions
     .filter((c) => c.status === "verified" && c.campaignId)
     .slice(0, limit)
@@ -169,6 +184,10 @@ export async function recentVerified(limit = 8) {
 
 export async function syncStatus() {
   await connection();
+  if (hasDatabase()) {
+    const [last] = await getDb().select().from(sync_runs).orderBy(desc(sync_runs.id)).limit(1);
+    if (last) return { ledger: last.ledger, now: last.ran_at.toISOString() };
+  }
   return mock.SYNC;
 }
 
@@ -176,6 +195,7 @@ export async function syncStatus() {
 
 export async function consoleOverview(orgId: string, fallbackOrgName = "Your organization") {
   await connection();
+  if (hasDatabase()) return real.consoleOverview(orgId, fallbackOrgName);
   const known = mock.organizations.find((o) => o.id === orgId);
   const org: Organization = known ?? {
     id: orgId, slug: "", name: fallbackOrgName, initials: fallbackOrgName.slice(0, 2).toUpperCase(),
@@ -196,6 +216,7 @@ export async function consoleOverview(orgId: string, fallbackOrgName = "Your org
 
 export async function accountActivity(accountId: string): Promise<{ account: ReceivingAccount; unmatched: Contribution[]; outflows: Outflow[]; campaigns: Campaign[] } | null> {
   await connection();
+  if (hasDatabase()) return real.accountActivity(accountId);
   const account = mock.receivingAccounts.find((a) => a.id === accountId);
   if (!account) return null;
   return {
