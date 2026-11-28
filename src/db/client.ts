@@ -27,13 +27,26 @@ export function getDb(): Db {
 
   if (process.env.DATABASE_DRIVER === "neon-ws") {
     neonConfig.webSocketConstructor ??= globalThis.WebSocket;
-    const pool = new NeonPool({ connectionString: url, max: 10 });
+    // Drop idle sockets before Neon does (scale-to-zero closes them), so a query never lands on a dead one.
+    const pool = new NeonPool({ connectionString: url, max: 10, idleTimeoutMillis: 15_000, connectionTimeoutMillis: 15_000 });
     pool.on("error", (err: Error) => console.error("[db] idle client error", err));
+    // A WebSocket that fails to open surfaces as an ErrorEvent; retry those once (the query never ran).
+    const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
+    const isSocketError = (e: unknown) => typeof e === "object" && e !== null && (e as { constructor?: { name?: string } }).constructor?.name === "ErrorEvent";
+    (pool as unknown as { query: typeof query }).query = async (...args: unknown[]) => {
+      try {
+        return await query(...args);
+      } catch (e) {
+        if (!isSocketError(e)) throw e;
+        await new Promise((r) => setTimeout(r, 400));
+        return query(...args);
+      }
+    };
     // Same query-builder API as node-postgres; cast keeps one Db type across drivers.
     g.__ftDb = drizzleNeon(pool, { schema }) as unknown as Db;
   } else {
     // Neon URLs say sslmode=require; verify-full keeps the same checks and avoids pg's warning.
-    const pool = new PgPool({ connectionString: url.replace("sslmode=require", "sslmode=verify-full"), max: 10 });
+    const pool = new PgPool({ connectionString: url.replace("sslmode=require", "sslmode=verify-full"), max: 10, idleTimeoutMillis: 15_000, connectionTimeoutMillis: 15_000 });
     attachDatabasePool(pool);
     pool.on("error", (err) => console.error("[db] idle client error", err));
     g.__ftDb = drizzlePg(pool, { schema });
