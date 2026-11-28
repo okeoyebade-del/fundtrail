@@ -79,8 +79,8 @@ async function CampaignContent({ params, searchParams }: PageProps<"/c/[slug]">)
           </div>
         </div>
 
-        <aside className="flex-[1_1_360px] rounded-[28px] border border-line bg-white p-7 shadow-[0_1px_0_#E7E7E2,0_20px_44px_-20px_rgba(11,13,23,.25)] lg:sticky lg:top-24">
-          <Odometer value={formatUsdc(f.verifiedIn)} className="text-[52px] font-bold tracking-tight" />
+        <aside className="min-w-0 flex-[1_1_360px] rounded-[28px] border border-line bg-white p-5 sm:p-7 shadow-[0_1px_0_#E7E7E2,0_20px_44px_-20px_rgba(11,13,23,.25)] lg:sticky lg:top-24">
+          <Odometer value={formatUsdc(f.verifiedIn)} className="text-[42px] font-bold tracking-tight sm:text-[52px]" />
           <div className="mt-1.5 text-[15px] text-muted">
             <strong className="text-verified">✓ verified USDC</strong> of a {formatUsdc(campaign.target)} goal
           </div>
@@ -220,7 +220,7 @@ function DisbursementsTable({ rows }: { rows: Disbursement[] }) {
   if (rows.length === 0) return <p className="rounded-[22px] border border-line bg-white p-8 text-center text-muted">No disbursements recorded yet.</p>;
   return (
     <>
-      <div className="overflow-x-auto rounded-[22px] border border-line bg-white">
+      <div className="relative overflow-x-auto rounded-[22px] border border-line bg-white">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold uppercase tracking-[0.06em] text-muted">

@@ -64,7 +64,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <VerifiedStamp celebrate className="text-base" />
-        <h1 className="display mt-8 text-5xl">{form.title || "Your campaign"} is live.</h1>
+        <h1 className="display mt-8 text-4xl min-[380px]:text-5xl">{form.title || "Your campaign"} is live.</h1>
         <p className="mt-3 text-[17px] text-muted">Share the link or the printable card. Every gift will show up on the public page as it lands.</p>
         <div className="mt-6 inline-flex flex-col items-center rounded-3xl bg-ink px-8 py-5 text-white">
           <span className="text-xs font-bold tracking-[0.12em] text-signal">DONATION MEMO</span>
@@ -112,7 +112,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
             >
               {step === 0 && (
                 <section className="flex flex-col gap-4">
-                  <h1 className="display text-5xl">What are you raising for?</h1>
+                  <h1 className="display text-4xl min-[380px]:text-5xl">What are you raising for?</h1>
                   <p className="text-[17px] text-muted">This is what donors and reviewers read first. Be specific.</p>
                   <label className={lbl}>Title<input className={field} value={form.title} onChange={set("title")} placeholder="Rainwater Tanks for Schools" /></label>
                   <label className={lbl}>Purpose (one sentence)<input className={field} value={form.purpose} onChange={set("purpose")} placeholder="Install 5 rainwater tanks at public primary schools in Ikorodu." /></label>
@@ -125,7 +125,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
               )}
               {step === 1 && (
                 <section className="flex flex-col gap-4">
-                  <h1 className="display text-5xl">Set your goal</h1>
+                  <h1 className="display text-4xl min-[380px]:text-5xl">Set your goal</h1>
                   <p className="text-[17px] text-muted">The progress bar only ever counts verified USDC. Changes to the target later are shown publicly.</p>
                   <label className={lbl}>
                     Target (USDC)
@@ -136,7 +136,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
               )}
               {step === 2 && (
                 <section className="flex flex-col gap-4">
-                  <h1 className="display text-5xl">Where should donations land?</h1>
+                  <h1 className="display text-4xl min-[380px]:text-5xl">Where should donations land?</h1>
                   <p className="text-[17px] text-muted">Use a Stellar account your organization controls. FundTrail only watches it. Your keys stay in your wallet, and the money stays with you.</p>
                   <fieldset className="mt-2 flex flex-col gap-3">
                     <legend className="mb-3 font-bold">Account</legend>
@@ -195,7 +195,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
               )}
               {step === 3 && ids && (
                 <section className="flex flex-col gap-5">
-                  <h1 className="display text-5xl">Review and go live</h1>
+                  <h1 className="display text-4xl min-[380px]:text-5xl">Review and go live</h1>
                   <p className="text-[17px] text-muted">Once it&apos;s live, the campaign is public and FundTrail starts watching its account.</p>
                   <div className="relative overflow-hidden rounded-[28px] bg-ink p-7 text-white">
                     <div aria-hidden className="absolute -right-20 -top-20 size-64 rounded-full border border-dashed border-signal/35" />

@@ -8,7 +8,7 @@ export const metadata = { title: "New campaign" };
 
 export default function NewCampaignPage() {
   return (
-    <div className="px-6 py-9 sm:px-11">
+    <div className="px-5 py-9 sm:px-11">
       <Suspense fallback={<div className="skeleton h-[560px] rounded-3xl" />}>
         <WizardWithAccounts />
       </Suspense>

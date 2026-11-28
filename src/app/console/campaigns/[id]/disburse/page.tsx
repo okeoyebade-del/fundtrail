@@ -11,7 +11,7 @@ export const metadata = { title: "Record disbursement" };
 
 export default function DisbursePage(props: PageProps<"/console/campaigns/[id]/disburse">) {
   return (
-    <div className="px-6 py-9 sm:px-11">
+    <div className="px-5 py-9 sm:px-11">
       <Suspense fallback={<div className="skeleton h-[600px] rounded-3xl" />}>
         <Content {...props} />
       </Suspense>
@@ -28,7 +28,7 @@ async function Content({ params }: PageProps<"/console/campaigns/[id]/disburse">
   return (
     <>
       <Link href={`/console/campaigns/${campaign.id}`} className="text-sm text-muted hover:text-ink">← {campaign.title}</Link>
-      <h1 className="display mt-3 text-5xl">Record a disbursement</h1>
+      <h1 className="display mt-3 text-4xl min-[380px]:text-5xl">Record a disbursement</h1>
       <p className="mt-2 text-muted">
         Verified balance available: <span className="nums font-bold text-ink">{formatUsdc(campaign.financials.verifiedBalance)} USDC</span>
       </p>

@@ -21,7 +21,7 @@ export default function CampaignsPage(props: PageProps<"/campaigns">) {
     <div className="mx-auto max-w-7xl px-5 pb-24 pt-14 lg:px-10">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="display text-6xl sm:text-7xl">Campaigns</h1>
+          <h1 className="display text-5xl min-[380px]:text-6xl sm:text-7xl">Campaigns</h1>
           <p className="mt-3 text-[17px] text-muted">
             Progress bars count <strong className="text-verified">verified on-chain</strong> donations only.
           </p>

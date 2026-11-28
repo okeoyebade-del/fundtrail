@@ -61,13 +61,14 @@ export function UnmatchedQueue({ rows, campaigns }: { rows: UnmatchedRow[]; camp
                 {notAccepted ? (
                   <span className="max-w-72 text-[13px] text-muted">Same code, different issuer. It can never be assigned or counted.</span>
                 ) : (
-                  <div className="flex items-center gap-2.5">
-                    <label className="flex items-center gap-2 text-sm">
-                      Assign to
+                  <div className="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
+                    <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Assign to</span>
                       <select
                         value={choice[r.id] ?? ""}
                         onChange={(e) => setChoice((c) => ({ ...c, [r.id]: e.target.value }))}
-                        className="min-h-11 rounded-full border border-line bg-white px-3.5 text-sm font-semibold"
+                        aria-label="Assign to campaign"
+                        className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-3.5 text-sm font-semibold"
                       >
                         <option value="">Choose a campaign</option>
                         {campaigns.map((c) => (

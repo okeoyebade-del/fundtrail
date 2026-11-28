@@ -11,8 +11,8 @@ export const metadata = { title: "Receiving accounts" };
 
 export default function AccountsPage() {
   return (
-    <div className="px-6 py-9 sm:px-11">
-      <h1 className="display text-5xl">Receiving accounts</h1>
+    <div className="px-5 py-9 sm:px-11">
+      <h1 className="display text-4xl min-[380px]:text-5xl">Receiving accounts</h1>
       <p className="mt-2 max-w-2xl text-muted">The Stellar accounts your campaigns receive into. FundTrail watches them for incoming gifts and for money going out.</p>
       <Suspense fallback={<div className="skeleton mt-7 h-40 rounded-3xl" />}>
         <List />

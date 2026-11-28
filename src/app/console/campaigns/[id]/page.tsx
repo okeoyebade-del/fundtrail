@@ -15,7 +15,7 @@ export const metadata = { title: "Manage campaign" };
 
 export default function ManageCampaignPage(props: PageProps<"/console/campaigns/[id]">) {
   return (
-    <div className="px-6 py-9 sm:px-11">
+    <div className="px-5 py-9 sm:px-11">
       <Suspense fallback={<div className="skeleton h-[640px] rounded-3xl" />}>
         <Manage {...props} />
       </Suspense>
@@ -49,14 +49,14 @@ async function Manage({ params }: PageProps<"/console/campaigns/[id]">) {
         <StatusControl initial={campaign.status} />
       </div>
 
-      <section className="mt-7 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-3xl border border-line bg-white p-5"><div className="text-[13px] text-muted">Verified in</div><div className="nums mt-1.5 text-[26px] font-bold text-verified">{formatUsdc(f.verifiedIn)}</div><div className="text-xs text-muted">{f.progressPct.toFixed(1)}% of {formatUsdc(campaign.target)}</div></div>
         <div className="rounded-3xl border border-line bg-white p-5"><div className="text-[13px] text-muted">Verified out</div><div className="nums mt-1.5 text-[26px] font-bold text-trail-deep">{formatUsdc(f.verifiedOut)}</div></div>
         <div className="rounded-3xl bg-ink p-5 text-white"><div className="text-[13px] text-signal">Verified balance</div><div className="nums mt-1.5 text-[26px] font-bold">{formatUsdc(f.verifiedBalance)}</div></div>
         <div className="rounded-3xl border-[1.5px] border-dashed border-manual bg-white p-5"><div className="text-[13px] text-manual">Self-reported out</div><div className="nums mt-1.5 text-[26px] font-bold text-manual">{formatUsdc(f.selfReportedOut)}</div></div>
       </section>
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
         <section className="rounded-3xl border border-line bg-white p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold">Recent contributions</h2>

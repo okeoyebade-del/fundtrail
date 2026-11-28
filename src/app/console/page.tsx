@@ -13,7 +13,7 @@ export const metadata = { title: "Console" };
 
 export default function ConsoleHome() {
   return (
-    <div className="px-6 py-9 sm:px-11">
+    <div className="px-5 py-9 sm:px-11">
       <Suspense fallback={<div className="skeleton h-[600px] rounded-3xl" />}>
         <HomeContent />
       </Suspense>
@@ -34,7 +34,7 @@ async function HomeContent() {
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="text-muted">{formatDate(sync.now)}</p>
-          <h1 className="display mt-1.5 text-5xl">Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
+          <h1 className="display mt-1.5 text-4xl min-[380px]:text-5xl">Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
         </div>
         <Link href="/console/campaigns/new" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-signal">+ New campaign</Link>
       </div>

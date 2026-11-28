@@ -8,7 +8,42 @@ import { cn } from "@/lib/utils";
 
 export function CampaignsTable({ campaigns }: { campaigns: CampaignSummary[] }) {
   return (
-    <div className="overflow-x-auto rounded-[22px] border border-line bg-white">
+    <>
+    {/* Phones: one card per campaign */}
+    <ul className="grid gap-3 md:hidden">
+      {campaigns.map((c) => {
+        const draft = c.status === "draft";
+        return (
+          <li key={c.id}>
+            <Link href={draft ? "/console/campaigns/new" : `/console/campaigns/${c.id}`} className="flex gap-3 rounded-[20px] border border-line bg-white p-4">
+              {draft ? (
+                <span className="grid size-14 flex-none place-items-center rounded-xl border-[1.5px] border-dashed border-line text-faint" aria-hidden><Plus className="size-5" /></span>
+              ) : (
+                <span className="relative size-14 flex-none overflow-hidden rounded-xl"><Image src={c.cover} alt="" fill sizes="56px" className="object-cover" /></span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-2">
+                  <strong className="leading-snug">{c.title}</strong>
+                  <span className={cn("flex-none rounded-full px-2.5 py-1 text-xs font-bold capitalize", c.status === "active" ? "bg-ink text-signal" : draft ? "border border-line bg-white text-body" : "bg-[#F1F2F4] text-body")}>{c.status}</span>
+                </span>
+                <span className="nums mt-0.5 block text-xs text-muted">{c.refCode}</span>
+                <span className="nums mt-2 block text-sm">
+                  {draft ? (
+                    <span className="font-semibold text-trail">Finish setup →</span>
+                  ) : (
+                    <>
+                      <span className="font-bold text-verified">{formatUsdc(c.financials.verifiedIn)}</span> / {formatUsdc(c.target)} · {c.financials.verifiedInCount} gifts
+                      {c.financials.pendingCount > 0 && <StatusBadge kind="pending" className="ml-2">+{c.financials.pendingCount}</StatusBadge>}
+                    </>
+                  )}
+                </span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+    <div className="relative hidden overflow-x-auto rounded-[22px] border border-line bg-white md:block">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="text-left text-xs font-semibold uppercase tracking-[0.06em] text-muted">
@@ -57,5 +92,6 @@ export function CampaignsTable({ campaigns }: { campaigns: CampaignSummary[] }) 
         </tbody>
       </table>
     </div>
+    </>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { spring } from "./tokens";
 
 function Digit({ d }: { d: number }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <span className="inline-block w-[0.62em] text-center">{d}</span>;
   return (
     <span className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
       <motion.span

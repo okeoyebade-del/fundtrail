@@ -88,7 +88,7 @@ function ContributionReceipt({ found }: { found: Extract<TxLookup, { kind: "cont
         {c.status === "unmatched" && <StatusBadge kind="unmatched">Unmatched · {c.statusReason?.toLowerCase().replace(/_/g, " ")}</StatusBadge>}
         {c.attribution === "organizer_manual" && <StatusBadge kind="neutral">attributed by organizer</StatusBadge>}
       </div>
-      <div className="nums mt-4 text-5xl font-bold tracking-tight">
+      <div className="nums mt-4 text-4xl font-bold tracking-tight min-[380px]:text-5xl">
         {c.amount ? toStellarAmount(c.amount) : "—"} <span className="text-2xl">USDC</span>
       </div>
       {found.campaign && (
@@ -167,7 +167,7 @@ function DisbursementReceipt({ found }: { found: Extract<TxLookup, { kind: "disb
       )}
       <div className="text-xs font-bold tracking-[0.1em] text-muted">DISBURSEMENT</div>
       <div className="mt-3">{verified ? <StatusBadge kind="verified">Verified on Stellar</StatusBadge> : <StatusBadge kind="failed">Verification failed</StatusBadge>}</div>
-      <div className="nums mt-4 text-5xl font-bold tracking-tight">{formatUsdc(d.amount)} <span className="text-2xl">USDC</span></div>
+      <div className="nums mt-4 text-4xl font-bold tracking-tight min-[380px]:text-5xl">{formatUsdc(d.amount)} <span className="text-2xl">USDC</span></div>
       <div className="mt-1.5 text-lg font-bold">{d.purpose}</div>
       <dl className="mt-7 grid grid-cols-[110px_1fr] gap-x-5 gap-y-3 text-sm sm:grid-cols-[130px_1fr]">
         <Row label="Recipient">{d.recipientReference}</Row>

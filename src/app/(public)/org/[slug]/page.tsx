@@ -40,14 +40,14 @@ async function OrgContent({ params }: PageProps<"/org/[slug]">) {
               {org.about} On FundTrail since {formatDate(org.joined)}.
             </p>
           </div>
-          <div className="grid flex-[1_1_420px] grid-cols-3 gap-3">
+          <div className="grid min-w-0 flex-[1_1_420px] grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {[
               { v: sum("verifiedIn"), l: "verified in", c: "text-signal", b: "border-white/15" },
               { v: sum("verifiedOut"), l: "verified out", c: "", b: "border-white/15" },
               { v: sum("selfReportedOut"), l: "self-reported out", c: "text-white/80", b: "border-dashed border-white/40" },
             ].map((s) => (
-              <div key={s.l} className={`rounded-[20px] border bg-white/5 p-4 backdrop-blur-sm ${s.b}`}>
-                <div className={`nums text-2xl font-bold ${s.c}`}>{formatUsdc(s.v)}</div>
+              <div key={s.l} className={`flex items-baseline justify-between gap-3 rounded-[20px] border bg-white/5 p-4 backdrop-blur-sm sm:block ${s.b}`}>
+                <div className={`nums text-xl font-bold sm:text-2xl ${s.c}`}>{formatUsdc(s.v)}</div>
                 <div className="text-[13px] text-white/70">{s.l}</div>
               </div>
             ))}

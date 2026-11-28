@@ -8,9 +8,9 @@ export const metadata = { title: "Campaigns · Console" };
 
 export default function ConsoleCampaigns() {
   return (
-    <div className="px-6 py-9 sm:px-11">
+    <div className="px-5 py-9 sm:px-11">
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <h1 className="display text-5xl">Campaigns</h1>
+        <h1 className="display text-4xl min-[380px]:text-5xl">Campaigns</h1>
         <Link href="/console/campaigns/new" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-signal">+ New campaign</Link>
       </div>
       <div className="mt-7">

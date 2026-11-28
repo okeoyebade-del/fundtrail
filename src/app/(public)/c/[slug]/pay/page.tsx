@@ -21,9 +21,9 @@ export default function PayPage(props: PageProps<"/c/[slug]/pay">) {
 
 function Field({ label, children, strong = false, copy }: { label: string; children: React.ReactNode; strong?: boolean; copy?: { value: string; label: string } }) {
   return (
-    <div className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 ${strong ? "border-2 border-ink bg-paper" : "border border-line bg-white"}`}>
-      <span className="w-24 flex-none text-xs font-bold uppercase tracking-[0.08em] text-muted">{label}</span>
-      <span className="min-w-0 flex-1 break-all">{children}</span>
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-3.5 ${strong ? "border-2 border-ink bg-paper" : "border border-line bg-white"}`}>
+      <span className="basis-full text-xs font-bold uppercase tracking-[0.08em] text-muted sm:w-24 sm:flex-none sm:basis-auto">{label}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</span>
       {copy && <CopyButton value={copy.value} label={copy.label} display="Copy" tone={strong ? "dark" : "light"} />}
     </div>
   );
@@ -78,7 +78,7 @@ async function PayContent({ params }: PageProps<"/c/[slug]/pay">) {
           <p className="text-[12.5px] text-muted">Never put your name, email or phone number in the memo. Only the code above.</p>
         </div>
 
-        <div className="flex flex-[1_1_320px] flex-col gap-4">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
           <div className="rounded-[22px] border border-line bg-white p-6 text-center">
             <div
               role="img"

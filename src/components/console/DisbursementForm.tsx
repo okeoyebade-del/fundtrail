@@ -92,10 +92,10 @@ export function DisbursementForm({ balance, accountKey }: { balance: string; acc
         </div>
       </form>
 
-      <aside className="flex-[1_1_340px]">
+      <aside className="min-w-0 flex-[1_1_300px]">
         <div className="mb-2.5 text-xs font-bold tracking-[0.1em] text-muted">PUBLIC PREVIEW</div>
         <motion.div layout className={cn("rounded-3xl p-6 transition-shadow duration-300", manual ? "ants" : "border-2 border-trail bg-white shadow-[0_20px_44px_-22px_rgba(46,91,255,.6)]")}>
-          <div className="flex items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <span className="text-xs font-bold tracking-[0.1em] text-muted">DISBURSEMENT</span>
             {manual ? <StatusBadge kind="neutral">✎ Self-reported</StatusBadge> : <StatusBadge kind="detected">Verifying on Stellar…</StatusBadge>}
           </div>

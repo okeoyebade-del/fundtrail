@@ -59,7 +59,7 @@ export function ContributionsTable({ rows, pageSize = 12 }: { rows: Contribution
         ))}
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-[22px] border border-line bg-white">
+      <div className="relative mt-4 overflow-x-auto rounded-[22px] border border-line bg-white">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold uppercase tracking-[0.06em] text-muted">
