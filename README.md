@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FundTrail
 
-## Getting Started
+Transparent fundraising on Stellar. Donors give in USDC, every donation is verified on-chain and counted once, and every payout gets a public receipt. Verified records and organizer self-reported records are never mixed.
 
-First, run the development server:
+Docs: [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [UI & motion](docs/UI-DESIGN.md) · [Screens](docs/SCREENS.md) · [Plan](docs/PLAN.md)
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # optional for now; defaults work
+pnpm dev                     # http://localhost:3000
+pnpm test                    # unit tests (money, memo codes)
+pnpm build && pnpm start     # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Next.js 16 (App Router, Cache Components) · React 19 · Tailwind CSS 4 · Motion · TypeScript. Backend (next phase): Next.js route handlers + Neon Postgres via Prisma + Stellar Horizon. No smart contracts.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Where things live
 
-## Learn More
+```
+src/app/(public)/        landing, /campaigns, /c/[slug], /c/[slug]/pay, /tx/[hash], /org/[slug]
+src/app/console/         organizer console: home, campaigns, new-campaign wizard, disbursements, receiving accounts
+src/app/signin/          organizer sign-in
+src/components/motion/   animation primitives (card arc, money trail, odometer, orbit rings, scrollytelling…)
+src/components/trust/    status badges, checks list, verified stamp, copy button
+src/lib/data/            data access layer (sample data today → Neon/Prisma next)
+src/lib/money.ts         exact bigint USDC math (never floats)
+src/lib/donate/client.ts donation flow client (simulated today → wallet + API next)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- ✅ Front end: all public pages, donate flow, organizer console, animations, real photos (Unsplash licence).
+- ⏳ Backend: Neon database, Stellar sync (`/api/sync`), real wallet signing (Stellar Wallets Kit), auth. The data layer and donation client already expose the final interfaces, so pages won't change.
