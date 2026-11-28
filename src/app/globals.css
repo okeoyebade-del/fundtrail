@@ -1,26 +1,164 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* Brand + surfaces */
+  --color-ink: #0b0d17;
+  --color-paper: #fafaf7;
+  --color-line: #e7e7e2;
+  --color-line-soft: #f0f0ec;
+  --color-muted: #5b5f6b;
+  --color-body: #3b3f4a;
+  --color-faint: #8a8e99;
+  --color-trail: #2e5bff;
+  --color-trail-deep: #1e40d8;
+  --color-signal: #d4ff3a;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Trust status (never reuse for brand) */
+  --color-verified: #047857;
+  --color-verified-bg: #ecfdf5;
+  --color-pending: #b45309;
+  --color-pending-bg: #fffbeb;
+  --color-failed: #be123c;
+  --color-failed-bg: #fff1f2;
+  --color-unmatched: #6d28d9;
+  --color-unmatched-bg: #f5f3ff;
+  --color-manual: #475569;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Type */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  /* Motion */
+  --animate-marquee: marquee 45s linear infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-spin-slow: spin 90s linear infinite;
+  --animate-pulse-dot: pulse-dot 1.6s ease-out infinite;
+  --animate-glow: glow 2.4s ease-in-out infinite;
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-kenburns: kenburns 22s ease-in-out infinite alternate;
+  --animate-flash: flash 2.4s ease-out 1;
+
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 rgb(4 120 87 / 0.55); }
+    100% { box-shadow: 0 0 0 9px rgb(4 120 87 / 0); }
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(46 91 255 / 0.5); }
+    50% { box-shadow: 0 0 0 10px rgb(46 91 255 / 0); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1); }
+    to { transform: scale(1.07) translate(-1%, -1%); }
+  }
+  @keyframes flash {
+    0% { background-color: rgb(4 120 87 / 0.18); }
+    100% { background-color: transparent; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-trail);
+    outline-offset: 2px;
+  }
+}
+
+/* Display headings: tight, heavy, confident */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+/* Tabular numbers for every amount */
+@utility nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Self-reported records: slow marching-ants outline, calm and never celebratory */
+@utility ants {
+  background-image:
+    linear-gradient(90deg, var(--color-manual) 50%, transparent 0),
+    linear-gradient(90deg, var(--color-manual) 50%, transparent 0),
+    linear-gradient(0deg, var(--color-manual) 50%, transparent 0),
+    linear-gradient(0deg, var(--color-manual) 50%, transparent 0);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 8px 1.5px, 8px 1.5px, 1.5px 8px, 1.5px 8px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-color: #fff;
+  animation: ants 1.6s linear infinite;
+}
+
+@keyframes ants {
+  to { background-position: 16px 0, -16px 100%, 0 -16px, 100% 16px; }
+}
+
+/* Shimmer overlay for progress bars and skeletons */
+@utility shimmer-overlay {
+  background-image: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.6) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@utility skeleton {
+  background-image: linear-gradient(110deg, #eeeee9 35%, #f7f7f3 50%, #eeeee9 65%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Coins travelling along the money trail (CSS offset-path; path set inline per instance) */
+@keyframes coin-travel {
+  0% { offset-distance: 0%; opacity: 0; transform: scale(0.6); }
+  12% { opacity: 1; transform: scale(1); }
+  88% { opacity: 1; transform: scale(1); }
+  100% { offset-distance: 100%; opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes ripple {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+
+@keyframes wipe-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes march {
+  to { stroke-dashoffset: -24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
