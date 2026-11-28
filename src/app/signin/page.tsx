@@ -19,9 +19,9 @@ export default function SignInPage() {
         <div className="absolute right-8 top-1/3 hidden animate-float items-center gap-3 rounded-[20px] border border-white/30 bg-white/15 px-4 py-3.5 shadow-[0_20px_40px_-20px_rgba(0,0,0,.6)] backdrop-blur-xl sm:flex">
           <span className="grid size-9 place-items-center rounded-full bg-verified"><Check className="size-[18px]" strokeWidth={3} aria-hidden /></span>
           <span className="text-sm leading-snug">
-            <strong>25.00 USDC verified</strong>
+            <strong>Verified on Stellar</strong>
             <br />
-            <span className="text-white/80">Clean Water Borehole · just now</span>
+            <span className="text-white/80">Every gift gets a public receipt</span>
           </span>
         </div>
         <div className="relative">

@@ -7,7 +7,6 @@ import { CampaignTabs } from "@/components/campaign/CampaignTabs";
 import { ContributionsTable } from "@/components/campaign/ContributionsTable";
 import { LiveIncoming } from "@/components/campaign/LiveIncoming";
 import { MoneyTrailChart } from "@/components/campaign/MoneyTrailChart";
-import { DonateButton } from "@/components/donate/DonateDialog";
 import { Odometer } from "@/components/motion/Odometer";
 import { Reveal } from "@/components/motion/Reveal";
 import { TrailProgress } from "@/components/motion/TrailProgress";
@@ -95,22 +94,11 @@ async function CampaignContent({ params, searchParams }: PageProps<"/c/[slug]">)
 
           {campaign.status === "active" ? (
             <>
-              <DonateButton
-                target={{
-                  campaignId: campaign.id,
-                  slug: campaign.slug,
-                  title: campaign.title,
-                  memo: campaign.refCode,
-                  receivingKey: account?.publicKey ?? "",
-                  cover: campaign.cover,
-                  currentTotal: formatUsdc(f.verifiedIn),
-                }}
+              <Link
+                href={`/c/${campaign.slug}/pay`}
                 className="mt-5 flex min-h-14 w-full animate-glow items-center justify-center rounded-full bg-ink text-[17px] font-bold text-signal transition-transform hover:-translate-y-0.5"
               >
                 Donate with a Stellar wallet
-              </DonateButton>
-              <Link href={`/c/${campaign.slug}/pay`} className="mt-2.5 flex min-h-12 w-full items-center justify-center rounded-full border border-line font-semibold hover:border-ink/40">
-                Pay from any wallet (address + memo)
               </Link>
               <Link href={`/c/${campaign.slug}/pay#check`} className="mt-3.5 block text-center text-sm font-semibold text-trail">
                 Already paid? Check your transaction

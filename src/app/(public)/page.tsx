@@ -175,6 +175,14 @@ async function Stats() {
 async function FeaturedGrid() {
   const campaigns = (await listCampaigns()).filter((c) => c.status !== "closed");
   const featured = campaigns.find((c) => c.featured) ?? campaigns[0];
+  if (!featured)
+    return (
+      <div className="mt-9 rounded-[28px] border border-dashed border-line bg-white p-10 text-center">
+        <p className="display text-3xl">The first campaigns are on their way.</p>
+        <p className="mt-2 text-muted">Raising for something real? Every gift you receive will be public and verifiable from day one.</p>
+        <Link href="/console/campaigns/new" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-signal">Start a campaign</Link>
+      </div>
+    );
   const rest = campaigns.filter((c) => c.id !== featured.id).slice(0, 4);
   return (
     <div className="mt-9 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
