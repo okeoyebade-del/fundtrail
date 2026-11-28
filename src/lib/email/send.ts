@@ -7,7 +7,7 @@ export interface EmailMessage {
   text: string;
 }
 
-const FROM = () => process.env.EMAIL_FROM ?? "FundTrail <onboarding@resend.dev>";
+const FROM = () => process.env.EMAIL_FROM || "FundTrail <onboarding@resend.dev>"; // empty counts as unset
 
 /**
  * Sends transactional email.
