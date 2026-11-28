@@ -1,25 +1,47 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { recordDisbursementAction } from "@/app/console/actions";
 import { StatusBadge } from "@/components/trust/StatusBadge";
 import { cn } from "@/lib/utils";
 
-type Mode = "hash" | "pay" | "manual";
+type Mode = "hash" | "manual";
 const MODES: { id: Mode; title: string; desc: string }[] = [
-  { id: "hash", title: "Stellar transaction (paste hash)", desc: "Already paid from the campaign account. FundTrail checks it on-chain." },
-  { id: "pay", title: "Pay now from my wallet", desc: "Build the payment here, sign it in your wallet, and it records itself." },
+  { id: "hash", title: "Stellar transaction (paste hash)", desc: "Paid from the campaign account in your wallet. FundTrail checks it on-chain." },
   { id: "manual", title: "No on-chain evidence (self-reported)", desc: "Cash, bank transfer or anything off Stellar." },
 ];
 
-/** Backend phase: POST /api/v1/campaigns/:id/disbursements, then the server verifier runs (DESIGN.md §5.2). */
-export function DisbursementForm({ balance, accountKey }: { balance: string; accountKey: string }) {
+/** Records a disbursement. On-chain evidence is checked against Stellar before it can show as verified. */
+export function DisbursementForm({ balance, accountKey, campaignId }: { balance: string; accountKey: string; campaignId: string }) {
   const [mode, setMode] = useState<Mode>("hash");
-  const [amount, setAmount] = useState("120.00");
-  const [purpose, setPurpose] = useState("Borehole casing pipes");
-  const [ref, setRef] = useState("Delta Pipes Ltd · INV-4410");
-  const [date, setDate] = useState("2026-11-28");
+  const [amount, setAmount] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [ref, setRef] = useState("");
+  const [hash, setHash] = useState("");
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setResult(null);
+    start(async () => {
+      const r = await recordDisbursementAction({ campaignId, amount, date, purpose, recipientReference: ref, evidence: mode === "manual" ? "manual" : "onchain", txHash: mode === "hash" ? hash : undefined });
+      if (!r.ok) return setResult({ ok: false, text: r.error });
+      setResult(
+        r.verification === "verified"
+          ? { ok: true, text: "Verified on Stellar. It's on the public page with its explorer link." }
+          : r.verification === "failed"
+            ? { ok: false, text: "Saved, but it failed verification: the on-chain amount doesn't match. It's shown publicly as failed." }
+            : { ok: true, text: "Saved as self-reported. It's shown publicly, separate from verified spending." },
+      );
+      router.refresh();
+    });
+  };
   const manual = mode === "manual";
   const field = "min-h-12 w-full rounded-[14px] border border-line bg-white px-3.5 text-[15px] outline-none focus:border-ink";
   const lbl = "flex flex-col gap-1.5 text-[13px] font-semibold";
@@ -27,16 +49,16 @@ export function DisbursementForm({ balance, accountKey }: { balance: string; acc
 
   return (
     <div className="mt-7 flex flex-wrap items-start gap-8">
-      <form className="flex min-w-0 flex-[999_1_480px] flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+      <form className="flex min-w-0 flex-[999_1_480px] flex-col gap-4" onSubmit={submit}>
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <label className={lbl}>Amount (USDC)<input inputMode="decimal" className={cn(field, "nums font-semibold")} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+          <label className={lbl}>Amount (USDC)<input inputMode="decimal" className={cn(field, "nums font-semibold")} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder="120.00" required /></label>
           <label className={lbl}>Date<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
         {over && <p className="rounded-2xl bg-pending-bg p-3 text-sm font-semibold text-pending">This is more than the verified balance ({balance}). You can still record it; the page will note that spending exceeds verified donations.</p>}
-        <label className={lbl}>Purpose<input className={field} value={purpose} onChange={(e) => setPurpose(e.target.value)} /></label>
+        <label className={lbl}>Purpose<input required className={field} value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Borehole casing pipes" /></label>
         <label className={lbl}>
           Recipient reference
-          <input className={field} value={ref} onChange={(e) => setRef(e.target.value)} />
+          <input required className={field} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Delta Pipes Ltd · INV-4410" />
           <span className="font-normal text-muted">Use an organization or invoice reference. Don&apos;t enter a private person&apos;s details.</span>
         </label>
 
@@ -64,15 +86,8 @@ export function DisbursementForm({ balance, accountKey }: { balance: string; acc
           {mode === "hash" && (
             <motion.label key="hash" className={lbl} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               Stellar transaction hash
-              <input className={cn(field, "nums")} placeholder="64-character transaction hash" />
+              <input required className={cn(field, "nums")} value={hash} onChange={(e) => setHash(e.target.value.trim())} placeholder="64-character transaction hash" pattern="[a-fA-F0-9]{64}" />
               <span className="font-normal text-muted">We&apos;ll check: it succeeded · sent from {accountKey} · USDC from the accepted issuer · amount {amount || "0"} · not already used.</span>
-            </motion.label>
-          )}
-          {mode === "pay" && (
-            <motion.label key="pay" className={lbl} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              Recipient Stellar address
-              <input className={cn(field, "nums")} placeholder="G…" />
-              <span className="font-normal text-muted">You&apos;ll sign the payment in your wallet. It&apos;s verified automatically once it lands.</span>
             </motion.label>
           )}
           {manual && (
@@ -85,11 +100,14 @@ export function DisbursementForm({ balance, accountKey }: { balance: string; acc
           )}
         </AnimatePresence>
 
-        <div className="mt-2 flex gap-3">
-          <button type="submit" className="min-h-12 rounded-full bg-ink px-6 font-semibold text-signal">
-            {mode === "hash" ? "Save & verify" : mode === "pay" ? "Sign payment in wallet" : "Save as self-reported"}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-signal disabled:opacity-60">
+            {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {mode === "hash" ? (pending ? "Checking on Stellar…" : "Save & verify") : "Save as self-reported"}
           </button>
+          {result?.ok && <Link href={`/console/campaigns/${campaignId}`} className="text-sm font-semibold text-trail">Back to campaign →</Link>}
         </div>
+        {result && <p role="status" className={cn("rounded-2xl p-4 text-sm font-semibold", result.ok ? "bg-verified-bg text-verified" : "bg-failed-bg text-failed")}>{result.text}</p>}
       </form>
 
       <aside className="min-w-0 flex-[1_1_300px]">

@@ -2,7 +2,9 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { assignUnmatchedAction } from "@/app/console/actions";
 import { StatusBadge } from "@/components/trust/StatusBadge";
 
 export interface UnmatchedRow {
@@ -22,11 +24,14 @@ const REASONS: Record<string, string> = {
   ASSET_NOT_ACCEPTED: "Asset not accepted",
 };
 
-/** Backend phase: POST /api/v1/contributions/:id/attribute (audited, shown publicly as organizer-attributed). */
+/** Assigns an unmatched payment to a campaign. It then counts as verified, shown publicly as organizer-attributed. */
 export function UnmatchedQueue({ rows, campaigns }: { rows: UnmatchedRow[]; campaigns: { id: string; title: string }[] }) {
   const [items, setItems] = useState(rows);
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [assigned, setAssigned] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [, start] = useTransition();
+  const router = useRouter();
 
   return (
     <div>
@@ -79,10 +84,16 @@ export function UnmatchedQueue({ rows, campaigns }: { rows: UnmatchedRow[]; camp
                     <button
                       type="button"
                       disabled={!choice[r.id]}
-                      onClick={() => {
-                        setAssigned((a) => [...a, `${r.amount} USDC → ${campaigns.find((c) => c.id === choice[r.id])?.title}`]);
-                        setItems((xs) => xs.filter((x) => x.id !== r.id));
-                      }}
+                      onClick={() =>
+                        start(async () => {
+                          const res = await assignUnmatchedAction(r.id, choice[r.id]!);
+                          if (!res.ok) return setError(res.error);
+                          setError(null);
+                          setAssigned((a) => [...a, `${r.amount} USDC → ${campaigns.find((c) => c.id === choice[r.id])?.title}`]);
+                          setItems((xs) => xs.filter((x) => x.id !== r.id));
+                          router.refresh();
+                        })
+                      }
                       className="min-h-11 rounded-full bg-ink px-5 text-sm font-bold text-signal disabled:opacity-35"
                     >
                       Assign
@@ -94,6 +105,7 @@ export function UnmatchedQueue({ rows, campaigns }: { rows: UnmatchedRow[]; camp
           })}
         </AnimatePresence>
       </div>
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-failed">{error}</p>}
       <AnimatePresence>
         {assigned.map((a) => (
           <motion.p key={a} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-center gap-2 text-sm font-semibold text-verified">

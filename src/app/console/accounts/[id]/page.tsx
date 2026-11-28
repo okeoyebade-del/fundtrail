@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireSession } from "@/lib/auth/current";
 import { Landmark } from "lucide-react";
+import { RescanButton } from "@/components/console/RescanButton";
+import { SyncNowButton } from "@/components/console/SyncNowButton";
 import { UnmatchedQueue } from "@/components/console/UnmatchedQueue";
 import { StatusBadge } from "@/components/trust/StatusBadge";
 import { accountActivity } from "@/lib/data";
@@ -51,6 +53,10 @@ async function Content({ params }: PageProps<"/console/accounts/[id]">) {
           <br />
           synced {formatDateTime(account.lastSyncedAt)}
         </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        <SyncNowButton />
+        <RescanButton accountId={account.id} />
       </div>
 
       <section className="mt-9">

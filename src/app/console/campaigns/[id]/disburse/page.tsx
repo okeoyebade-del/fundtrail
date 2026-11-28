@@ -32,7 +32,7 @@ async function Content({ params }: PageProps<"/console/campaigns/[id]/disburse">
       <p className="mt-2 text-muted">
         Verified balance available: <span className="nums font-bold text-ink">{formatUsdc(campaign.financials.verifiedBalance)} USDC</span>
       </p>
-      <DisbursementForm balance={formatUsdc(campaign.financials.verifiedBalance)} accountKey={account ? shortKey(account.publicKey) : "the campaign account"} />
+      <DisbursementForm campaignId={campaign.id} balance={formatUsdc(campaign.financials.verifiedBalance)} accountKey={account ? shortKey(account.publicKey) : "the campaign account"} />
     </>
   );
 }

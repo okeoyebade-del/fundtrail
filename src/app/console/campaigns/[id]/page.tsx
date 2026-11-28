@@ -46,7 +46,7 @@ async function Manage({ params }: PageProps<"/console/campaigns/[id]">) {
             </p>
           </div>
         </div>
-        <StatusControl initial={campaign.status} />
+        <StatusControl initial={campaign.status} campaignId={campaign.id} />
       </div>
 
       <section className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3.5 sm:grid-cols-2 xl:grid-cols-4">

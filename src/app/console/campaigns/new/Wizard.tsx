@@ -4,12 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, KeyRound, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { checkAccountAction, createCampaignAction, verifyOwnershipAction } from "@/app/console/actions";
+import { CopyButton } from "@/components/trust/CopyButton";
 import { VerifiedStamp } from "@/components/trust/VerifiedStamp";
 import { generateRefCode } from "@/lib/refcode";
 import { cn } from "@/lib/utils";
 
-type CheckState = "idle" | "running" | "ok";
+type CheckState = "idle" | "running" | "ok" | "fail";
 const STEPS = ["Basics", "Target", "Receiving account", "Review"] as const;
 const CAUSES = ["Water", "Education", "Health", "Relief", "Community"];
 
@@ -34,7 +36,12 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
   const [label, setLabel] = useState("");
   const [checks, setChecks] = useState<{ exists: CheckState; trust: CheckState; owner: CheckState }>({ exists: "idle", trust: "idle", owner: "idle" });
   const [ids, setIds] = useState<{ id: string; memo: string } | null>(null);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState<{ slug: string; memo: string } | null>(null);
+  const [existingId, setExistingId] = useState(existingAccounts[0]?.id ?? "");
+  const [challenge, setChallenge] = useState<{ message: string; token: string } | null>(null);
+  const [signature, setSignature] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [creating, startCreate] = useTransition();
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const go = (to: number) => {
@@ -48,16 +55,43 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
   const canNext = [form.title.trim().length >= 3 && form.purpose.trim().length >= 10, Number(form.target) > 0, accountReady, true][step];
 
   async function runChecks() {
-    setChecks({ exists: "running", trust: "idle", owner: "idle" });
-    await new Promise((r) => setTimeout(r, 700));
-    setChecks({ exists: "ok", trust: "running", owner: "idle" });
-    await new Promise((r) => setTimeout(r, 700));
-    setChecks({ exists: "ok", trust: "ok", owner: "idle" });
+    setError(null);
+    setChecks({ exists: "running", trust: "running", owner: "idle" });
+    const r = await checkAccountAction(newKey.trim()).catch(() => ({ ok: false as const, error: "Couldn't reach Stellar. Try again." }));
+    if (!r.ok) {
+      setChecks({ exists: "idle", trust: "idle", owner: "idle" });
+      return setError(r.error);
+    }
+    setChecks({ exists: r.exists ? "ok" : "fail", trust: r.trustline ? "ok" : "fail", owner: "idle" });
+    setChallenge({ message: r.message, token: r.token });
   }
-  async function signOwnership() {
+  async function verifySignature() {
+    if (!challenge) return;
     setChecks((c) => ({ ...c, owner: "running" }));
-    await new Promise((r) => setTimeout(r, 1400)); // backend phase: wallet signMessage(nonce) → server verifies ed25519
-    setChecks((c) => ({ ...c, owner: "ok" }));
+    const r = await verifyOwnershipAction(newKey.trim(), challenge.token, signature);
+    setError(r.ok ? null : r.error);
+    setChecks((c) => ({ ...c, owner: r.ok ? "ok" : "fail" }));
+  }
+  function activate() {
+    if (!ids) return;
+    setError(null);
+    startCreate(async () => {
+      const r = await createCampaignAction({
+        id: ids.id,
+        refCode: ids.memo,
+        title: form.title,
+        purpose: form.purpose,
+        story: form.story,
+        cause: form.cause as "Water",
+        location: form.location,
+        target: form.target,
+        endsAt: form.endsAt,
+        account: accountMode === "existing" ? { mode: "existing", id: existingId } : { mode: "new", publicKey: newKey.trim(), label, token: challenge?.token ?? "", signature },
+      }).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      if (!r.ok) return setError(r.error);
+      setIds({ id: r.id, memo: r.refCode });
+      setLive({ slug: r.slug, memo: r.refCode });
+    });
   }
 
   if (live && ids) {
@@ -68,11 +102,13 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
         <p className="mt-3 text-[17px] text-muted">Share the link or the printable card. Every gift will show up on the public page as it lands.</p>
         <div className="mt-6 inline-flex flex-col items-center rounded-3xl bg-ink px-8 py-5 text-white">
           <span className="text-xs font-bold tracking-[0.12em] text-signal">DONATION MEMO</span>
-          <span className="nums mt-1 text-3xl font-bold text-signal">{ids.memo}</span>
+          <span className="nums mt-1 text-3xl font-bold text-signal">{live.memo}</span>
+          <span className="nums mt-2 text-xs text-white/60">Campaign ID {ids.id}</span>
         </div>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link href="/console" className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-signal">Go to console</Link>
-          <Link href="/console/campaigns" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 font-semibold">All campaigns</Link>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href={`/c/${live.slug}`} className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-signal">View public page</Link>
+          <Link href={`/c/${live.slug}/pay`} className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 font-semibold">Donation instructions</Link>
+          <Link href={`/console/campaigns/${ids.id}`} className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 font-semibold">Manage</Link>
         </div>
       </div>
     );
@@ -141,12 +177,12 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
                   <fieldset className="mt-2 flex flex-col gap-3">
                     <legend className="mb-3 font-bold">Account</legend>
                     {existingAccounts.map((a) => (
-                      <label key={a.id} className={cn("flex cursor-pointer items-start gap-3.5 rounded-[18px] border-[1.5px] bg-white p-4", accountMode === "existing" ? "border-ink shadow-[0_0_0_3px_rgba(46,91,255,.15)]" : "border-line")}>
-                        <input type="radio" name="acct" checked={accountMode === "existing"} onChange={() => setAccountMode("existing")} className="mt-1 size-[18px] accent-ink" />
+                      <label key={a.id} className={cn("flex cursor-pointer items-start gap-3.5 rounded-[18px] border-[1.5px] bg-white p-4", accountMode === "existing" && existingId === a.id ? "border-ink shadow-[0_0_0_3px_rgba(46,91,255,.15)]" : "border-line")}>
+                        <input type="radio" name="acct" checked={accountMode === "existing" && existingId === a.id} onChange={() => { setAccountMode("existing"); setExistingId(a.id); }} className="mt-1 size-[18px] accent-ink" />
                         <span>
                           <strong>Use “{a.label}”</strong> <span className="nums text-muted">{a.key}</span>
                           <br />
-                          <span className="text-sm text-muted">Already verified · shared with {a.campaigns} campaigns, told apart by memo</span>
+                          <span className="text-sm text-muted">Already verified · used by {a.campaigns} {a.campaigns === 1 ? "campaign" : "campaigns"}, told apart by memo</span>
                         </span>
                       </label>
                     ))}
@@ -160,15 +196,15 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="flex flex-col gap-3">
                       <label className={lbl}>
                         Public key (starts with G)
-                        <input className={cn(field, "nums text-sm")} value={newKey} onChange={(e) => { setNewKey(e.target.value.toUpperCase()); setChecks({ exists: "idle", trust: "idle", owner: "idle" }); }} placeholder="G…" aria-invalid={newKey.length > 0 && !keyValid} />
+                        <input className={cn(field, "nums text-sm")} value={newKey} onChange={(e) => { setNewKey(e.target.value.toUpperCase().trim()); setChecks({ exists: "idle", trust: "idle", owner: "idle" }); setChallenge(null); setSignature(""); }} placeholder="G…" aria-invalid={newKey.length > 0 && !keyValid} />
                       </label>
                       <label className={lbl}>Label<input className={field} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="School tanks fund" /></label>
-                      <button type="button" disabled={!keyValid || checks.exists !== "idle"} onClick={runChecks} className="min-h-11 self-start rounded-full border border-line bg-white px-5 text-sm font-bold disabled:opacity-40">Check this account</button>
+                      <button type="button" disabled={!keyValid || checks.exists === "running"} onClick={runChecks} className="min-h-11 self-start rounded-full border border-line bg-white px-5 text-sm font-bold disabled:opacity-40">Check this account</button>
 
                       <ol aria-live="polite" className="mt-2 flex flex-col gap-2.5">
                         {[
                           { k: "exists" as const, title: "Account is active on Stellar", sub: "Opened and funded" },
-                          { k: "trust" as const, title: "USDC is enabled on this account", sub: "Issued by Circle" },
+                          { k: "trust" as const, title: "USDC is enabled on this account", sub: checks.trust === "fail" ? "Not yet: add USDC (Circle) to this account in your wallet, then check again" : "Issued by Circle" },
                         ].map((c) => (
                           <li key={c.k} className="flex items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
                             <CheckIcon state={checks[c.k]} />
@@ -180,12 +216,17 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
                             {checks.owner === "ok" ? <Check className="size-6 text-verified" strokeWidth={3} /> : <KeyRound className="size-6 text-trail" />}
                             {checks.owner === "running" && <motion.span className="absolute inset-x-1 h-0.5 bg-trail shadow-[0_0_10px_#2E5BFF]" animate={{ top: ["10%", "85%", "10%"] }} transition={{ duration: 1.6, repeat: Infinity }} />}
                           </span>
-                          <span className="min-w-0 flex-1"><strong>Prove you control this account</strong><br /><span className="text-[13px] text-muted">Sign a one-time message in your wallet. No transaction, no fee.</span></span>
-                          {checks.owner !== "ok" && (
-                            <button type="button" onClick={signOwnership} disabled={checks.trust !== "ok" || checks.owner === "running"} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-trail px-5 text-sm font-bold text-white disabled:opacity-40">
-                              {checks.owner === "running" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                              Sign with wallet
-                            </button>
+                          <span className="min-w-0 flex-1"><strong>Prove you control this account</strong><br /><span className="text-[13px] text-muted">Sign this one-time message with the account&apos;s key (your wallet&apos;s “Sign message”). No transaction, no fee. Your key never leaves your wallet.</span></span>
+                          {challenge && checks.owner !== "ok" && (
+                            <div className="flex w-full flex-col gap-2.5">
+                              <pre className="nums overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-paper p-3 text-xs">{challenge.message}</pre>
+                              <CopyButton value={challenge.message} label="message" display="Copy message" className="self-start" />
+                              <textarea value={signature} onChange={(e) => setSignature(e.target.value.trim())} placeholder="Paste the signature (base64)" className="nums min-h-20 rounded-[14px] border border-line px-3.5 py-2.5 text-xs outline-none focus:border-ink" />
+                              <button type="button" onClick={verifySignature} disabled={!signature || checks.trust !== "ok" || checks.owner === "running"} className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-trail px-5 text-sm font-bold text-white disabled:opacity-40">
+                                {checks.owner === "running" && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                                Verify signature
+                              </button>
+                            </div>
                           )}
                         </li>
                       </ol>
@@ -209,13 +250,14 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
                     <dt className="text-muted">Title</dt><dd className="font-bold">{form.title}</dd>
                     <dt className="text-muted">Purpose</dt><dd>{form.purpose}</dd>
                     <dt className="text-muted">Target</dt><dd className="nums font-bold">{Number(form.target).toLocaleString("en-US", { minimumFractionDigits: 2 })} USDC</dd>
-                    <dt className="text-muted">Account</dt><dd>{accountMode === "existing" ? existingAccounts[0]?.label : label || "New account"} <span className="font-semibold text-verified">✓ checked</span></dd>
+                    <dt className="text-muted">Account</dt><dd>{accountMode === "existing" ? existingAccounts.find((a) => a.id === existingId)?.label : label || "New account"} <span className="font-semibold text-verified">✓ checked</span></dd>
                   </dl>
                 </section>
               )}
             </motion.div>
           </AnimatePresence>
 
+          {error && <p role="alert" className="mt-6 rounded-2xl bg-failed-bg p-4 text-sm font-semibold text-failed">{error}</p>}
           <div className="mt-9 flex justify-between gap-3">
             {step > 0 ? (
               <button type="button" onClick={() => go(step - 1)} className="min-h-12 rounded-full border border-line bg-white px-6 font-semibold">← Back</button>
@@ -225,7 +267,10 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
             {step < 3 ? (
               <button type="button" disabled={!canNext} onClick={() => go(step + 1)} className="min-h-12 rounded-full bg-ink px-7 font-semibold text-signal disabled:opacity-40">Continue →</button>
             ) : (
-              <button type="button" onClick={() => setLive(true)} className="min-h-12 animate-glow rounded-full bg-ink px-7 font-semibold text-signal">Activate campaign</button>
+              <button type="button" onClick={activate} disabled={creating} className="inline-flex min-h-12 animate-glow items-center gap-2 rounded-full bg-ink px-7 font-semibold text-signal disabled:opacity-60">
+                {creating && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                Activate campaign
+              </button>
             )}
           </div>
         </div>
@@ -253,6 +298,7 @@ export function Wizard({ existingAccounts }: { existingAccounts: { id: string; l
 }
 
 function CheckIcon({ state }: { state: CheckState }) {
+  if (state === "fail") return <span className="grid size-6 place-items-center rounded-full bg-failed-bg text-sm font-bold text-failed" aria-label="Failed">✕</span>;
   if (state === "ok") return <span className="grid size-6 place-items-center"><Check className="size-6 text-verified" strokeWidth={3} aria-label="Passed" /></span>;
   if (state === "running") return <Loader2 className="size-6 animate-spin text-pending" aria-label="Checking" />;
   return <span className="size-6 rounded-full border-2 border-line" aria-label="Not checked yet" />;
