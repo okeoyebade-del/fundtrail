@@ -1,8 +1,9 @@
 /**
  * Neon Function `sync`: the Stellar sync job, running next to the database.
  *
- * Today it records the latest Stellar ledger (the heartbeat the site footer shows live via Neon Realtime).
- * The backend phase extends runSync() with the per-account cursor backfill from docs/ARCHITECTURE.md §5.4.
+ * Each run: (1) reads new payments for every receiving account from Stellar and records them exactly once
+ * (contributions, unmatched payments, outgoing USDC), then (2) records the latest ledger, the heartbeat the
+ * site footer shows live via Neon Realtime.
  *
  * Routes
  *   GET  /      health check (no data)
@@ -20,6 +21,7 @@ import { desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { sync_runs } from "../src/db/schema";
+import { syncAllAccounts } from "../src/lib/stellar/ledger";
 
 // Module-scope pool: reused across requests on this isolate. DATABASE_URL (pooled) is injected by Neon.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -38,6 +40,11 @@ async function runSync(source: "schedule" | "manual") {
   const [previous] = await db.select().from(sync_runs).orderBy(desc(sync_runs.id)).limit(1);
   if (previous && Date.now() - previous.ran_at.getTime() < MIN_GAP_MS) return { ...previous, skipped: true as const };
 
+  const accounts = await syncAllAccounts(db).catch((err) => {
+    console.error("[sync] account sync failed", err);
+    return null;
+  });
+
   const res = await fetch(`${HORIZON}/ledgers?order=desc&limit=1`, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(HORIZON_TIMEOUT_MS), // a hung Horizon fails fast instead of eating the run
@@ -50,7 +57,7 @@ async function runSync(source: "schedule" | "manual") {
     .insert(sync_runs)
     .values({ ledger: latest.sequence, ledger_closed_at: new Date(latest.closed_at), source })
     .returning();
-  return row;
+  return { ...row, accounts };
 }
 
 function secretMatches(given: string | undefined, secret: string | undefined): boolean {
