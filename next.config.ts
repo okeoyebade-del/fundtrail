@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
+  devIndicators: false, // hide the Next.js "N" badge in local dev
   partialPrefetching: true,
   turbopack: {
     rules: {
